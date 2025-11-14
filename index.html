@@ -1,0 +1,1052 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>LSB Steganography - Secure Image Embedding</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg-primary: #0a0a0a;
+      --bg-secondary: #161616;
+      --bg-card: #1e1e1e;
+      --text-primary: #ffffff;
+      --text-secondary: #a0a0a0;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --border: #2a2a2a;
+      --error: #ef4444;
+      --success: #10b981;
+      --warning: #f59e0b;
+    }
+
+    body.light-mode {
+      --bg-primary: #ffffff;
+      --bg-secondary: #f9fafb;
+      --bg-card: #ffffff;
+      --text-primary: #0a0a0a;
+      --text-secondary: #6b7280;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --border: #e5e7eb;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    #particle-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      margin-bottom: 30px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .logo-icon {
+      width: 32px;
+      height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--bg-primary);
+      font-weight: bold;
+    }
+
+    .theme-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 14px;
+    }
+
+    .theme-toggle:hover {
+      background: var(--accent);
+      color: var(--bg-primary);
+      border-color: var(--accent);
+    }
+
+    nav {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 40px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .nav-btn:hover, .nav-btn.active {
+      background: var(--accent);
+      color: var(--bg-primary);
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    section {
+      display: none;
+      animation: fadeIn 0.5s ease;
+    }
+
+    section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .upload-area {
+      background: var(--bg-card);
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 60px 40px;
+      text-align: center;
+      margin-bottom: 30px;
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .upload-area.drag-over {
+      border-color: var(--accent);
+      background: var(--bg-secondary);
+      transform: scale(1.02);
+    }
+
+    .upload-area:hover {
+      border-color: var(--accent);
+    }
+
+    .upload-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+      color: var(--accent);
+    }
+
+    .upload-text {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .upload-hint {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .file-input-wrapper {
+      display: inline-block;
+      margin-top: 12px;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .file-btn {
+      background: var(--accent);
+      color: white;
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .file-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .form-group {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    textarea {
+      width: 100%;
+      padding: 12px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 14px;
+      resize: vertical;
+      transition: all 0.3s ease;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .char-counter {
+      text-align: right;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      background: var(--accent);
+      color: white;
+      padding: 14px 24px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    button[type="submit"]:hover:not(:disabled) {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    button[type="submit"]:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    #result {
+      margin-top: 40px;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .img-wrap {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .img-wrap:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .img-wrap h4 {
+      margin-bottom: 16px;
+      color: var(--text-primary);
+      font-size: 18px;
+    }
+
+    .img-wrap img {
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .download-btn {
+      display: inline-block;
+      background: var(--accent);
+      color: white;
+      padding: 10px 24px;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+    }
+
+    .download-btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+    }
+
+    .guide-section, .creators-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 32px;
+    }
+
+    .guide-section h3, .creators-section h3 {
+      color: var(--accent);
+      margin-bottom: 16px;
+      font-size: 24px;
+    }
+
+    .guide-section p, .guide-section ul {
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .guide-section ul {
+      padding-left: 24px;
+    }
+
+    .creators-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 24px;
+      margin-top: 24px;
+    }
+
+    .creator-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+
+    .creator-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .creator-avatar {
+      width: 80px;
+      height: 80px;
+      background: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: bold;
+      color: white;
+    }
+
+    .creator-card h4 {
+      margin-bottom: 8px;
+      color: var(--text-primary);
+    }
+
+    .creator-card p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 16px 20px;
+      min-width: 300px;
+      max-width: 400px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      z-index: 1000;
+      animation: slideIn 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toast.error {
+      border-left-color: var(--error);
+    }
+
+    .toast.success {
+      border-left-color: var(--success);
+    }
+
+    .toast.warning {
+      border-left-color: var(--warning);
+    }
+
+    @keyframes slideIn {
+      from {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    @keyframes slideOut {
+      from {
+        transform: translateX(0);
+        opacity: 1;
+      }
+      to {
+        transform: translateX(400px);
+        opacity: 0;
+      }
+    }
+
+    .toast.hiding {
+      animation: slideOut 0.3s ease;
+    }
+
+    .toast-icon {
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .toast-content {
+      flex: 1;
+    }
+
+    .toast-title {
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: var(--text-primary);
+    }
+
+    .toast-message {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .stats-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 30px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .stat-item {
+      text-align: center;
+      padding: 16px;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+    }
+
+    .stat-value {
+      font-size: 32px;
+      font-weight: bold;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .loader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+    }
+
+    .loader.active {
+      display: flex;
+    }
+
+    .loader-content {
+      text-align: center;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid var(--border);
+      border-top: 4px solid var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loader-text {
+      color: var(--text-primary);
+      font-size: 16px;
+    }
+
+    .image-preview {
+      margin-top: 16px;
+      display: none;
+    }
+
+    .image-preview.active {
+      display: block;
+    }
+
+    .preview-img {
+      max-width: 200px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .clear-btn {
+      margin-top: 8px;
+      background: var(--error);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: all 0.3s ease;
+    }
+
+    .clear-btn:hover {
+      opacity: 0.8;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        padding: 16px;
+      }
+
+      .results-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .upload-area {
+        padding: 40px 20px;
+      }
+
+      .toast {
+        left: 16px;
+        right: 16px;
+        min-width: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particle-canvas"></canvas>
+
+  <div class="loader" id="loader">
+    <div class="loader-content">
+      <div class="spinner"></div>
+      <div class="loader-text">Processing your image...</div>
+    </div>
+  </div>
+
+  <div class="container">
+    <header>
+      <div class="logo">
+        <div class="logo-icon">S</div>
+        <span>Steganography</span>
+      </div>
+      <button class="theme-toggle" onclick="toggleTheme()">
+        <span id="theme-icon">🌙</span> Toggle Theme
+      </button>
+    </header>
+
+    <nav>
+      <button class="nav-btn active" onclick="showSection('embed')">🔐 Embed Message</button>
+      <button class="nav-btn" onclick="showSection('guide')">📖 How It Works</button>
+      <button class="nav-btn" onclick="showSection('creators')">👥 Creators</button>
+    </nav>
+
+    <section id="embed-section" class="active">
+      <div class="stats-panel">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-value" id="stat-processed">0</div>
+            <div class="stat-label">Images Processed</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stat-messages">0</div>
+            <div class="stat-label">Messages Embedded</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" id="stat-chars">0</div>
+            <div class="stat-label">Total Characters</div>
+          </div>
+        </div>
+      </div>
+
+      <form id="frm">
+        <div class="upload-area" id="upload-area">
+          <div class="upload-icon">📁</div>
+          <div class="upload-text">Drag & drop your image here</div>
+          <div class="upload-hint">or click to browse</div>
+          <div class="file-input-wrapper">
+            <label for="file-input" class="file-btn">Choose File</label>
+            <input type="file" id="file-input" name="image" accept="image/*" required />
+          </div>
+          <div class="image-preview" id="image-preview">
+            <img id="preview-img" class="preview-img" />
+            <br>
+            <button type="button" class="clear-btn" onclick="clearImage()">Clear Image</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="text-input">Secret Message</label>
+          <textarea id="text-input" name="text" rows="6" placeholder="Enter the text you want to hide in the image..."></textarea>
+          <div class="char-counter">
+            <span id="char-count">0</span> characters
+          </div>
+        </div>
+
+        <button type="submit" id="submit-btn">🔒 Embed Message</button>
+      </form>
+
+      <div id="result"></div>
+    </section>
+
+    <section id="guide-section">
+      <div class="guide-section">
+        <h3>🔍 How LSB Steganography Works</h3>
+
+        <p>
+          LSB (Least Significant Bit) Steganography is a popular and highly effective method for hiding secret information inside digital images. 
+          It works by modifying the least significant bits of pixel values — the changes are so minor that the human eye cannot detect them. 
+          This makes LSB an ideal technique for covert communication, watermarking, and secure data embedding.
+        </p>
+
+        <h4 style="margin-top: 24px; margin-bottom: 12px; color: var(--text-primary);">🛠️ The Process Explained</h4>
+        <ul>
+          <li><strong>🖼️ Image Selection:</strong> Upload any standard image format (PNG, JPG, JPEG, etc.). Each pixel contains color channels (R, G, B), which hold binary data.</li>
+
+          <li><strong>🔡 Message Conversion:</strong> The secret text is converted into a binary stream (ASCII/UTF-8 → bits). Every character becomes an 8-bit binary value.</li>
+
+          <li><strong>🎛️ LSB Embedding:</strong> The algorithm replaces the <em>least significant bit</em> of selected pixels with bits from the secret message.  
+          Only 1 bit per channel is changed, keeping the image visually identical.</li>
+
+          <li><strong>📦 Stego Image Output:</strong> You receive a new image that looks unchanged but contains your hidden message securely embedded inside its pixel data.</li>
+
+          <li><strong>🔐 Length Encoding:</strong> The algorithm also stores the message length in the first few pixels, ensuring correct extraction later.</li>
+        </ul>
+
+        <h4 style="margin-top: 24px; margin-bottom: 12px; color: var(--text-primary);">🛡️ Security Features</h4>
+        <ul>
+          <li>🧪 <strong>Imperceptible Changes:</strong> Human eyes cannot detect 1-bit modifications in pixel channels.</li>
+          <li>🧩 <strong>Bit-Level Embedding:</strong> Only the lowest-value bits are altered, preserving image quality.</li>
+          <li>💡 <strong>Resistant to Casual Inspection:</strong> The stego image appears identical unless analyzed with specialized tools.</li>
+          <li>🧵 <strong>High Capacity:</strong> Large images can store thousands of characters without noticeable distortion.</li>
+          <li>🛠️ <strong>Compatible with Detection Tools:</strong> Works seamlessly with our LSB extractor extension.</li>
+        </ul>
+
+        <h4 style="margin-top: 24px; margin-bottom: 12px; color: var(--text-primary);">📌 Practical Use Cases</h4>
+        <ul>
+          <li>🔐 <strong>Secure, Hidden Communication:</strong> Send messages through images without raising suspicion.</li>
+          <li>💧 <strong>Digital Watermarking:</strong> Embed ownership or verification codes into images silently.</li>
+          <li>⚖️ <strong>Copyright Protection:</strong> Hide author signatures or licensing information inside graphics.</li>
+          <li>🛡️ <strong>Data Integrity Verification:</strong> Embed checksums or metadata inside a file for tamper detection.</li>
+          <li>📚 <strong>Educational Demonstrations:</strong> A clean way to understand data encoding and image processing concepts.</li>
+        </ul>
+      </div>
+    </section>
+
+
+    <section id="creators-section">
+      <div class="creators-section">
+        <h3>Meet the Team</h3>
+        <div class="creators-grid">
+          <div class="creator-card">
+            <div class="creator-avatar">S</div>
+            <h4>Saransh Gupta</h4>
+            <p>Lead Developer</p>
+            <p style="margin-top: 8px; font-size: 12px;">Cryptography & Security Expert</p>
+          </div>
+          <div class="creator-card">
+            <div class="creator-avatar">B</div>
+            <h4>Pranjal Bhadani</h4>
+            <p>Backend Engineer</p>
+            <p style="margin-top: 8px; font-size: 12px;">Algorithm Optimization Specialist</p>
+          </div>
+          <div class="creator-card">
+            <div class="creator-avatar">C</div>
+            <h4>Kartik Agarwal</h4>
+            <p>UI/UX Designer</p>
+            <p style="margin-top: 8px; font-size: 12px;">Interface & Experience Designer</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // Stats tracking
+    let stats = {
+      processed: 0,
+      messages: 0,
+      chars: 0
+    };
+
+    // Load stats from localStorage
+    function loadStats() {
+      stats = {
+        processed: 0,
+        messages: 0,
+        chars: 0
+      };
+      updateStatsDisplay();
+    }
+
+
+    function updateStatsDisplay() {
+      document.getElementById('stat-processed').textContent = stats.processed;
+      document.getElementById('stat-messages').textContent = stats.messages;
+      document.getElementById('stat-chars').textContent = stats.chars;
+    }
+
+    function saveStats() {
+      localStorage.setItem('stego-stats', JSON.stringify(stats));
+    }
+
+    // Toast notifications
+    function showToast(title, message, type = 'success') {
+      const existingToast = document.querySelector('.toast');
+      if (existingToast) {
+        existingToast.remove();
+      }
+
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      
+      const icons = {
+        success: '✅',
+        error: '❌',
+        warning: '⚠️'
+      };
+
+      toast.innerHTML = `
+        <div class="toast-icon">${icons[type]}</div>
+        <div class="toast-content">
+          <div class="toast-title">${title}</div>
+          <div class="toast-message">${message}</div>
+        </div>
+      `;
+
+      document.body.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.add('hiding');
+        setTimeout(() => toast.remove(), 300);
+      }, 5000);
+    }
+
+    // Theme toggle
+    function toggleTheme() {
+      document.body.classList.toggle('light-mode');
+      const icon = document.getElementById('theme-icon');
+      icon.textContent = document.body.classList.contains('light-mode') ? '☀️' : '🌙';
+      localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+    }
+
+    // Load saved theme
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'light') {
+      document.body.classList.add('light-mode');
+      document.getElementById('theme-icon').textContent = '☀️';
+    }
+
+    // Section navigation
+    function showSection(section) {
+      document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+      
+      if (section === 'embed') {
+        document.getElementById('embed-section').classList.add('active');
+        document.querySelector('.nav-btn').classList.add('active');
+      } else if (section === 'guide') {
+        document.getElementById('guide-section').classList.add('active');
+        document.querySelectorAll('.nav-btn')[1].classList.add('active');
+      } else if (section === 'creators') {
+        document.getElementById('creators-section').classList.add('active');
+        document.querySelectorAll('.nav-btn')[2].classList.add('active');
+      }
+    }
+
+    // Particle animation
+    const canvas = document.getElementById('particle-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const particles = [];
+    const particleCount = 2000;
+    let mouse = { x: canvas.width / 2, y: canvas.height / 2 };
+
+    class Particle {
+      constructor() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.vx = (Math.random() - 0.5) * 0.5;
+        this.vy = (Math.random() - 0.5) * 0.5;
+        this.size = Math.random() * 2 + 1;
+      }
+
+      update() {
+        const dx = mouse.x - this.x;
+        const dy = mouse.y - this.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        
+        if (dist < 150) {
+          const force = (150 - dist) / 450;
+          this.vx -= (dx / dist) * force * 0.2;
+          this.vy -= (dy / dist) * force * 0.2;
+        }
+
+        this.x += this.vx;
+        this.y += this.vy;
+
+        this.vx *= 0.98;
+        this.vy *= 0.98;
+
+        if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+      }
+
+      draw() {
+        ctx.fillStyle = getComputedStyle(document.documentElement)
+          .getPropertyValue('--accent').trim() || '#10b981';
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push(new Particle());
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    window.addEventListener('resize', () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    });
+
+    // Drag and drop
+    const uploadArea = document.getElementById('upload-area');
+    const fileInput = document.getElementById('file-input');
+    const imagePreview = document.getElementById('image-preview');
+    const previewImg = document.getElementById('preview-img');
+
+    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, preventDefaults, false);
+    });
+
+    function preventDefaults(e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    ['dragenter', 'dragover'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, () => {
+        uploadArea.classList.add('drag-over');
+      }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+      uploadArea.addEventListener(eventName, () => {
+        uploadArea.classList.remove('drag-over');
+      }, false);
+    });
+
+    uploadArea.addEventListener('drop', (e) => {
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        fileInput.files = files;
+        handleFileSelect(files[0]);
+      }
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files.length > 0) {
+        handleFileSelect(e.target.files[0]);
+      }
+    });
+
+    function handleFileSelect(file) {
+      if (!file.type.startsWith('image/')) {
+        showToast('Invalid File', 'Please select an image file', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        previewImg.src = e.target.result;
+        imagePreview.classList.add('active');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      fileInput.value = '';
+      imagePreview.classList.remove('active');
+      previewImg.src = '';
+    }
+
+    // Character counter
+    const textInput = document.getElementById('text-input');
+    const charCount = document.getElementById('char-count');
+
+    textInput.addEventListener('input', () => {
+      charCount.textContent = textInput.value.length;
+    });
+
+    // Form submission
+    document.getElementById('frm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const form = e.target;
+      const fd = new FormData(form);
+      
+      const loader = document.getElementById('loader');
+      loader.classList.add('active');
+
+      try {
+        const resp = await fetch('/embed', {method:'POST', body:fd});
+        
+        if (!resp.ok) {
+          const errorText = await resp.text();
+          showToast('Error', errorText || 'Failed to embed message', 'error');
+          loader.classList.remove('active');
+          return;
+        }
+
+        const data = await resp.json();
+        
+        // Update stats
+        stats.processed++;
+        stats.messages++;
+        stats.chars += textInput.value.length;
+        saveStats();
+        updateStatsDisplay();
+
+        const result = document.getElementById('result');
+        result.innerHTML = `
+          <div class="results-grid">
+            <div class="img-wrap">
+              <h4>Original Image</h4>
+              <img src="${data.original}" alt="Original" />
+              <a class="download-btn" data-fname="original.png" data-src="${data.original}" href="${data.original}" download="original.png">📥 Download Original</a>
+            </div>
+            <div class="img-wrap">
+              <h4>Image with Hidden Message</h4>
+              <img src="${data.stego}" alt="Steganography" />
+              <a class="download-btn" data-fname="stego.png" data-src="${data.stego}" href="${data.stego}" download="stego.png">📥 Download Embedded</a>
+            </div>
+          </div>
+        `;
+
+        showToast('Success!', 'Message successfully embedded in image', 'success');
+        
+        // Scroll to results
+        result.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (error) {
+        showToast('Error', 'Network error. Please try again.', 'error');
+      } finally {
+        loader.classList.remove('active');
+      }
+    });
+
+    // Load stats on page load
+    loadStats();
+  </script>
+</body>
+</html>
